@@ -53,15 +53,15 @@ To receive real webhooks locally, expose port 8000 with a tunnel and set the Fir
 The build copies the whole checkout into the image, including `.env` if it exists (there is no `.dockerignore`). Keep the keys outside the checkout and pass them at run time:
 
 ```bash
-cp .env.example ../fireflies-agent.env   # then replace the placeholder keys
-rm -f .env                               # so the keys are not copied into the image
+[ -f .env ] && mv .env ../fireflies-agent.env   # reuse the keys from the local setup
+cp -n .env.example ../fireflies-agent.env       # or start from the template, then fill in the keys
 docker build -t fireflies-agent .
 docker run --rm --env-file ../fireflies-agent.env -p 8000:8000 fireflies-agent
 ```
 
 ## Deploy
 
-`render.yaml` defines the Render web service (`uvicorn app:app --host 0.0.0.0 --port $PORT`). Set `SLACK_BOT_TOKEN`, `ANTHROPIC_API_KEY` and `FIREFLIES_API_KEY` in the Render dashboard, then point the Fireflies webhook at `https://<service>.onrender.com/webhook/fireflies`.
+`render.yaml` defines the Render web service (`uvicorn app:app --host 0.0.0.0 --port $PORT`). Set `SLACK_BOT_TOKEN`, `ANTHROPIC_API_KEY` and `FIREFLIES_API_KEY` in the Render dashboard, then point the Fireflies webhook at `https://<service>.onrender.com/webhook/fireflies`. As with a tunnel, the public URL accepts webhooks from any caller, since the app does not verify the sender.
 
 ## Tests
 
