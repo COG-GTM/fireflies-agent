@@ -44,14 +44,19 @@ curl -X POST localhost:8000/webhook/fireflies \
   -d '{"meetingId": "<fireflies transcript id>", "eventType": "Transcription completed"}'
 ```
 
-The second call uses the real Fireflies, Anthropic and Slack APIs and posts to the configured channel. Events other than `Transcription completed` return `{"status":"ignored",...}`. To receive real webhooks locally, expose port 8000 with a tunnel and set the Fireflies webhook URL to `https://<tunnel>/webhook/fireflies` (`POST /` is handled the same way).
+The second call uses the real Fireflies, Anthropic and Slack APIs and posts to the configured channel. Events other than `Transcription completed` return `{"status":"ignored",...}`. A `"status":"success"` response does not prove the Slack post went through: Slack errors are only logged, so check the server output for `Posted email draft to Slack channel` (or `Error posting to Slack`).
+
+To receive real webhooks locally, expose port 8000 with a tunnel and set the Fireflies webhook URL to `https://<tunnel>/webhook/fireflies` (`POST /` is handled the same way). The app does not verify who sent a webhook, so anyone who has the URL can trigger Fireflies lookups and Slack posts: keep the tunnel up only while testing.
 
 ## Run with Docker
 
+The build copies the whole checkout into the image, including `.env` if it exists (there is no `.dockerignore`). Keep the keys outside the checkout and pass them at run time:
+
 ```bash
-cp .env.example .env   # then replace the placeholder keys
+cp .env.example ../fireflies-agent.env   # then replace the placeholder keys
+rm -f .env                               # so the keys are not copied into the image
 docker build -t fireflies-agent .
-docker run --rm --env-file .env -p 8000:8000 fireflies-agent
+docker run --rm --env-file ../fireflies-agent.env -p 8000:8000 fireflies-agent
 ```
 
 ## Deploy
